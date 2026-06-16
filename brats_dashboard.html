@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BraTS Deep Learning — Análisis Comparativo DSC</title>
+  <meta name="description" content="Análisis comparativo del coeficiente Dice en arquitecturas de Deep Learning para segmentación de tumores cerebrales. BraTS 2020-2026 · 43 artículos · ESCOM IPN." />
+
+  <!-- External libs -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- External stylesheet -->
+  <link rel="stylesheet" href="dashboard.css" />
+
+  <!-- Tailwind config (must stay inline) -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            base:    '#0A0E1A',
+            surface: '#111827',
+            card:    '#162032',
+            border:  '#1E3A5F',
+            cyan:    '#38BDF8',
+            green:   '#10B981',
+            amber:   '#F59E0B',
+            red:     '#EF4444',
+            muted:   '#64748B',
+            primary: '#E2E8F0',
+            sub:     '#94A3B8',
+          },
+          fontFamily: {
+            display: ['Space Grotesk', 'sans-serif'],
+            body:    ['Inter', 'sans-serif'],
+            mono:    ['JetBrains Mono', 'monospace'],
+          },
+        }
+      }
+    }
+  </script>
+</head>
+
+<body class="min-h-screen flex flex-col">
+
+  <!-- ════════════════════════════════════════════
+       HEADER
+  ════════════════════════════════════════════ -->
+  <header class="relative overflow-hidden border-b border-border" style="background: #0D1424;">
+    <div class="scanner-line"></div>
+
+    <div class="max-w-7xl mx-auto px-6 py-8">
+      <!-- Eyebrow -->
+      <div class="flex items-center gap-3 mb-4">
+        <span class="badge" style="background:#1E3A5F; color:#38BDF8;">ESCOM · IPN</span>
+        <span class="badge" style="background:#0F2A1A; color:#10B981;">BraTS 2020–2026</span>
+        <span class="badge" style="background:#1A1A0F; color:#F59E0B;">43 artículos</span>
+      </div>
+
+      <!-- Title -->
+      <h1 class="font-display font-700 leading-tight mb-3" style="font-size: clamp(1.4rem, 3vw, 2.1rem); color: #E2E8F0;">
+        Análisis comparativo del coeficiente Dice en<br>
+        <span class="glow-cyan" style="color:#38BDF8;">arquitecturas de Deep Learning</span>
+        <span style="color:#64748B;"> para la segmentación de tumores cerebrales</span>
+      </h1>
+
+      <!-- Authors -->
+      <p class="font-body text-sm" style="color:#64748B;">
+        <span style="color:#94A3B8;">Suarez Antonio · Guerrero Gonzalo · Ferrer Cruz · </span>
+        <span style="color:#38BDF8; font-weight:500;">Sandoval Christopher</span>
+        <span style="color:#94A3B8;"> · Arellano Ixchel</span>
+        <span class="mx-3" style="color:#1E3A5F;">|</span>
+        <span style="color:#64748B; font-family:'JetBrains Mono',monospace; font-size:11px;">Escuela Superior de Cómputo · C.P. 07738</span>
+      </p>
+
+      <!-- Key stat strip -->
+      <div class="flex flex-wrap gap-6 mt-6 pt-5" style="border-top: 1px solid #1E3A5F;">
+        <div>
+          <div class="font-display font-600 text-2xl glow-cyan" style="color:#38BDF8;">0.9282</div>
+          <div class="text-xs font-mono" style="color:#64748B;">Max Dice WT · Transformers</div>
+        </div>
+        <div>
+          <div class="font-display font-600 text-2xl" style="color:#10B981;">5 grupos</div>
+          <div class="text-xs font-mono" style="color:#64748B;">Categorías arquitectónicas</div>
+        </div>
+        <div>
+          <div class="font-display font-600 text-2xl" style="color:#F59E0B;">HD95</div>
+          <div class="text-xs font-mono" style="color:#64748B;">Métrica de contorno evaluada</div>
+        </div>
+        <div>
+          <div class="font-display font-600 text-2xl" style="color:#E2E8F0;">3.387<span class="text-sm font-normal" style="color:#64748B;"> mm</span></div>
+          <div class="text-xs font-mono" style="color:#64748B;">Mejor HD95 · Atención</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+
+  <!-- ════════════════════════════════════════════
+       NAV BAR
+  ════════════════════════════════════════════ -->
+  <nav class="sticky top-0 z-40 border-b border-border" style="background:#0D1424CC; backdrop-filter: blur(12px);">
+    <div class="max-w-7xl mx-auto px-6">
+      <ul class="flex gap-0 overflow-x-auto" style="scrollbar-width:none;">
+        <li>
+          <button onclick="showSection('resumen')"
+            class="nav-link active font-display font-500 text-sm px-5 py-4 border-b-2 whitespace-nowrap"
+            data-target="resumen">
+            Resumen
+          </button>
+        </li>
+        <li>
+          <button onclick="showSection('arquitecturas')"
+            class="nav-link font-display font-500 text-sm px-5 py-4 border-b-2 whitespace-nowrap"
+            data-target="arquitecturas">
+            Arquitecturas
+          </button>
+        </li>
+        <li>
+          <button onclick="showSection('resultados')"
+            class="nav-link font-display font-500 text-sm px-5 py-4 border-b-2 whitespace-nowrap"
+            data-target="resultados">
+            Resultados · Gráficas
+          </button>
+        </li>
+        <li>
+          <button onclick="showSection('conclusiones')"
+            class="nav-link font-display font-500 text-sm px-5 py-4 border-b-2 whitespace-nowrap"
+            data-target="conclusiones">
+            Conclusiones
+          </button>
+        </li>
+        <li>
+          <button onclick="showSection('simulador')"
+            class="nav-link font-display font-500 text-sm px-5 py-4 border-b-2 whitespace-nowrap"
+            data-target="simulador">
+            ⚡ Simulador
+          </button>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+
+  <!-- ════════════════════════════════════════════
+       MAIN CONTENT
+  ════════════════════════════════════════════ -->
+  <main class="flex-1 max-w-7xl mx-auto w-full px-6 py-10">
+
+
+    <!-- ─── SECCIÓN: RESUMEN ─── -->
+    <section id="sec-resumen" class="section-panel active">
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Columna principal: objetivo -->
+        <div class="lg:col-span-2 flex flex-col gap-6">
+
+          <!-- Objetivo -->
+          <div class="data-card rounded-xl p-6">
+            <div class="flex items-center gap-2 mb-4">
+              <div class="w-1 h-5 rounded-full" style="background:#38BDF8;"></div>
+              <span class="font-display font-600 text-xs uppercase tracking-widest" style="color:#38BDF8;">Objetivo del estudio</span>
+            </div>
+            <p class="font-body leading-relaxed" style="color:#CBD5E1; font-size:0.95rem;">
+              Este trabajo realiza una <strong style="color:#E2E8F0;">comparación cuantitativa sistemática</strong> de cinco categorías de arquitecturas de Deep Learning aplicadas a la segmentación de subregiones tumorales sobre el dataset
+              <span class="font-mono text-sm" style="color:#38BDF8;">BraTS</span>
+              en el periodo 2020–2026. Se recopilaron 43 artículos completos y se cuantificó el desempeño mediante el
+              <strong style="color:#E2E8F0;">Dice Similarity Coefficient (DSC)</strong>
+              para Whole Tumor (WT), Tumor Core (TC) y Enhancing Tumor (ET), complementado con la distancia de Hausdorff al percentil 95 (<span class="font-mono text-sm" style="color:#F59E0B;">HD95</span>).
+            </p>
+          </div>
+
+          <!-- Dataset BraTS -->
+          <div class="data-card rounded-xl p-6">
+            <div class="flex items-center gap-2 mb-4">
+              <div class="w-1 h-5 rounded-full" style="background:#10B981;"></div>
+              <span class="font-display font-600 text-xs uppercase tracking-widest" style="color:#10B981;">Dataset BraTS</span>
+            </div>
+            <p class="font-body leading-relaxed mb-4" style="color:#CBD5E1; font-size:0.95rem;">
+              El <strong style="color:#E2E8F0;">Brain Tumor Segmentation Challenge (BraTS)</strong> es el benchmark estándar para comparar modelos de segmentación de gliomas en imágenes de Resonancia Magnética (MRI). Provee imágenes multimodales (<span class="font-mono text-sm" style="color:#94A3B8;">T1, T2, FLAIR, T1ce</span>) de pacientes con gliomas, con anotaciones realizadas por médicos especialistas, lo que lo convierte en la referencia más utilizada para validar y comparar arquitecturas de manera justa y reproducible.
+            </p>
+            <!-- Subregiones -->
+            <div class="grid grid-cols-3 gap-3 mt-2">
+              <div class="rounded-lg p-3 text-center" style="background:#0A0E1A; border:1px solid #1E3A5F;">
+                <div class="font-mono font-500 text-lg" style="color:#38BDF8;">WT</div>
+                <div class="text-xs mt-1" style="color:#64748B;">Whole Tumor</div>
+                <div class="text-xs" style="color:#475569;">Tumor completo</div>
+              </div>
+              <div class="rounded-lg p-3 text-center" style="background:#0A0E1A; border:1px solid #1E3A5F;">
+                <div class="font-mono font-500 text-lg" style="color:#10B981;">TC</div>
+                <div class="text-xs mt-1" style="color:#64748B;">Tumor Core</div>
+                <div class="text-xs" style="color:#475569;">Núcleo del tumor</div>
+              </div>
+              <div class="rounded-lg p-3 text-center" style="background:#0A0E1A; border:1px solid #1E3A5F;">
+                <div class="font-mono font-500 text-lg" style="color:#F59E0B;">ET</div>
+                <div class="text-xs mt-1" style="color:#64748B;">Enhancing Tumor</div>
+                <div class="text-xs" style="color:#475569;">Tumor realzado</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Abstract (EN) -->
+          <div class="data-card rounded-xl p-6">
+            <div class="flex items-center gap-2 mb-4">
+              <div class="w-1 h-5 rounded-full" style="background:#F59E0B;"></div>
+              <span class="font-display font-600 text-xs uppercase tracking-widest" style="color:#F59E0B;">Abstract</span>
+              <span class="badge ml-2" style="background:#1A1A0F; color:#F59E0B;">EN</span>
+            </div>
+            <p class="font-body leading-relaxed" style="color:#94A3B8; font-size:0.88rem; font-style:italic; line-height:1.75;">
+              Automated brain tumor segmentation in Magnetic Resonance Imaging (MRI) is critical for glioma diagnosis and clinical planning, yet remains computationally challenging due to morphological variability and lesion heterogeneity. This work presents a systematic quantitative comparison of five Deep Learning architecture categories applied to tumor subregion segmentation on the BraTS dataset from 2020 to 2026. Results demonstrate that Transformers and CNN-Transformer hybrids lead in Dice WT (<span class="font-mono" style="color:#38BDF8;">x̄ = 0.9282</span>), while GAN-based techniques show lower performance (<span class="font-mono" style="color:#F59E0B;">0.868</span>) but greater versatility in data-scarce scenarios.
+            </p>
+          </div>
+
+        </div>
+
+        <!-- Columna lateral: keywords + estrategia -->
+        <div class="flex flex-col gap-6">
+
+          <!-- Keywords -->
+          <div class="data-card rounded-xl p-6">
+            <div class="flex items-center gap-2 mb-4">
+              <div class="w-1 h-5 rounded-full" style="background:#64748B;"></div>
+              <span class="font-display font-600 text-xs uppercase tracking-widest" style="color:#64748B;">Keywords</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <span class="badge" style="background:#162032; color:#94A3B8; border:1px solid #1E3A5F;">Brain Tumor Segmentation</span>
+              <span class="badge" style="background:#162032; color:#94A3B8; border:1px solid #1E3A5F;">MRI</span>
+              <span class="badge" style="background:#162032; color:#94A3B8; border:1px solid #1E3A5F;">BraTS Dataset</span>
+              <span class="badge" style="background:#162032; color:#38BDF8; border:1px solid #1E3A5F;">Dice Score</span>
+              <span class="badge" style="background:#162032; color:#38BDF8; border:1px solid #1E3A5F;">Deep Learning</span>
+              <span class="badge" style="background:#162032; color:#10B981; border:1px solid #1E3A5F;">U-Net</span>
+              <span class="badge" style="background:#162032; color:#10B981; border:1px solid #1E3A5F;">CNN</span>
+              <span class="badge" style="background:#162032; color:#F59E0B; border:1px solid #1E3A5F;">Vision Transformers</span>
+              <span class="badge" style="background:#162032; color:#F59E0B; border:1px solid #1E3A5F;">Attention Mechanisms</span>
+              <span class="badge" style="background:#162032; color:#EF4444; border:1px solid #1E3A5F;">GANs</span>
+              <span class="badge" style="background:#162032; color:#94A3B8; border:1px solid #1E3A5F;">Semantic Segmentation</span>
+            </div>
+          </div>
+
+          <!-- Estrategia de búsqueda -->
+          <div class="data-card rounded-xl p-6">
+            <div class="flex items-center gap-2 mb-4">
+              <div class="w-1 h-5 rounded-full" style="background:#38BDF8;"></div>
+              <span class="font-display font-600 text-xs uppercase tracking-widest" style="color:#38BDF8;">Estrategia de búsqueda</span>
+            </div>
+            <ul class="space-y-3">
+              <li class="flex items-start gap-3">
+                <div class="w-5 h-5 rounded flex items-center justify-center flex-shrink-0 mt-0.5" style="background:#1E3A5F;">
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="#38BDF8" stroke-width="1.5"/></svg>
+                </div>
+                <div>
+                  <div class="text-xs font-500" style="color:#E2E8F0;">Fuentes</div>
+                  <div class="text-xs mt-0.5" style="color:#64748B;">Google Scholar · IEEE Xplore</div>
+                </div>
+              </li>
+              <li class="flex items-start gap-3">
+                <div class="w-5 h-5 rounded flex items-center justify-center flex-shrink-0 mt-0.5" style="background:#1E3A5F;">
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="#38BDF8" stroke-width="1.5"/></svg>
+                </div>
+                <div>
+                  <div class="text-xs font-500" style="color:#E2E8F0;">Periodo</div>
+                  <div class="text-xs mt-0.5" style="color:#64748B;">Enero 2020 — Junio 2026</div>
+                </div>
+              </li>
+              <li class="flex items-start gap-3">
+                <div class="w-5 h-5 rounded flex items-center justify-center flex-shrink-0 mt-0.5" style="background:#1E3A5F;">
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="#38BDF8" stroke-width="1.5"/></svg>
+                </div>
+                <div>
+                  <div class="text-xs font-500" style="color:#E2E8F0;">Criterio mínimo</div>
+                  <div class="text-xs mt-0.5" style="color:#64748B;">Debe reportar Dice WT sobre MRI cerebral</div>
+                </div>
+              </li>
+              <li class="flex items-start gap-3">
+                <div class="w-5 h-5 rounded flex items-center justify-center flex-shrink-0 mt-0.5" style="background:#1E3A5F;">
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="#38BDF8" stroke-width="1.5"/></svg>
+                </div>
+                <div>
+                  <div class="text-xs font-500" style="color:#E2E8F0;">Artículos incluidos</div>
+                  <div class="font-mono text-lg font-600 mt-0.5" style="color:#38BDF8;">43</div>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Métricas evaluadas -->
+          <div class="data-card rounded-xl p-6">
+            <div class="flex items-center gap-2 mb-4">
+              <div class="w-1 h-5 rounded-full" style="background:#10B981;"></div>
+              <span class="font-display font-600 text-xs uppercase tracking-widest" style="color:#10B981;">Métricas evaluadas</span>
+            </div>
+            <div class="space-y-4">
+              <div>
+                <div class="flex justify-between items-center mb-1">
+                  <span class="font-mono text-sm font-500" style="color:#38BDF8;">Dice Score (DSC)</span>
+                  <span class="badge" style="background:#0F2A1A; color:#10B981;">Principal</span>
+                </div>
+                <p class="text-xs" style="color:#64748B;">Mide solapamiento volumétrico entre predicción y referencia. Rango [0, 1].</p>
+              </div>
+              <div style="border-top:1px solid #1E3A5F; padding-top:1rem;">
+                <div class="flex justify-between items-center mb-1">
+                  <span class="font-mono text-sm font-500" style="color:#F59E0B;">HD95 (mm)</span>
+                  <span class="badge" style="background:#1A1A0F; color:#F59E0B;">Complementaria</span>
+                </div>
+                <p class="text-xs" style="color:#64748B;">Error máximo de contorno al percentil 95. Valores menores = mayor precisión geométrica.</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ─── SECCIÓN: ARQUITECTURAS ─── -->
+    <section id="sec-arquitecturas" class="section-panel">
+
+      <!-- Header -->
+      <div class="arch-section-header">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <div class="w-1 h-5 rounded-full" style="background:#38BDF8;"></div>
+            <span class="font-display font-600 text-xs uppercase tracking-widest" style="color:#38BDF8;">5 Enfoques Arquitectónicos</span>
+          </div>
+          <p class="text-xs" style="color:#64748B;">Haz clic en cada tarjeta para ver la fortaleza descubierta en el estudio · 43 artículos analizados</p>
+        </div>
+      </div>
+
+      <!-- Legend -->
+      <div class="arch-legend">
+        <div class="arch-legend-item"><div class="arch-legend-dot" style="background:#C084FC;"></div>U-Net Clásico</div>
+        <div class="arch-legend-item"><div class="arch-legend-dot" style="background:#F59E0B;"></div>Mecanismos de Atención</div>
+        <div class="arch-legend-item"><div class="arch-legend-dot" style="background:#38BDF8;"></div>Transformers / Híbridos</div>
+        <div class="arch-legend-item"><div class="arch-legend-dot" style="background:#10B981;"></div>Detección por Instancias</div>
+        <div class="arch-legend-item"><div class="arch-legend-dot" style="background:#EF4444;"></div>Generación de Datos (GANs)</div>
+      </div>
+
+      <!-- Flip Cards Grid -->
+      <div class="arch-grid" id="arch-grid">
+
+        <!-- CARD 1: U-Net -->
+        <div class="flip-card" style="--arch-color:#C084FC;" onclick="this.classList.toggle('flipped')" id="card-unet" role="button" aria-label="U-Net Clásico – haz clic para voltear">
+          <div class="flip-card-inner">
+            <div class="flip-card-front">
+              <div class="arch-number">01</div>
+              <div class="arch-icon">
+                <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+                  <rect x="2" y="10" width="6" height="14" rx="2" fill="#C084FC" opacity="0.8"/>
+                  <rect x="10" y="5" width="6" height="8" rx="2" fill="#C084FC"/>
+                  <rect x="18" y="10" width="6" height="14" rx="2" fill="#C084FC" opacity="0.8"/>
+                  <path d="M5 10 Q13 2 21 10" stroke="#C084FC" stroke-width="1.5" fill="none" opacity="0.5"/>
+                  <path d="M5 24 Q13 18 21 24" stroke="#C084FC" stroke-width="1.5" fill="none" opacity="0.5"/>
+                </svg>
+              </div>
+              <div class="font-display font-600" style="font-size:1.05rem; color:#E2E8F0; margin-bottom:8px;">U-Net Clásico</div>
+              <p class="font-body" style="font-size:0.8rem; color:#94A3B8; line-height:1.6; flex:1;">
+                Arquitectura encoder-decoder con <strong style="color:#C084FC;">skip connections</strong> simétricas que preservan contexto espacial fino. Diseñada originalmente para segmentación médica, captura características multiescala fusionando mapas de alta y baja resolución.
+              </p>
+              <div class="arch-metric-pill"><span style="font-weight:700;">Dice WT: 0.9009</span><span style="opacity:0.6;">· n = 7</span></div>
+              <div class="flip-hint">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6h8M7 3l3 3-3 3" stroke="#475569" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Ver fortaleza →
+              </div>
+            </div>
+            <div class="flip-card-back">
+              <div class="flex items-center gap-2 mb-3">
+                <div class="arch-icon" style="width:36px;height:36px;border-radius:10px;margin-bottom:0;">
+                  <svg width="18" height="18" viewBox="0 0 26 26" fill="none"><rect x="2" y="10" width="6" height="14" rx="2" fill="#C084FC" opacity="0.8"/><rect x="10" y="5" width="6" height="8" rx="2" fill="#C084FC"/><rect x="18" y="10" width="6" height="14" rx="2" fill="#C084FC" opacity="0.8"/></svg>
+                </div>
+                <div>
+                  <div class="font-display font-600" style="font-size:0.9rem; color:#E2E8F0;">U-Net Clásico</div>
+                  <div class="strength-tag">Fortaleza descubierta</div>
+                </div>
+              </div>
+              <p class="font-body" style="font-size:0.78rem; color:#CBD5E1; line-height:1.65; margin-bottom:14px;">
+                Presentó la <strong style="color:#C084FC;">menor varianza entre grupos</strong> (s² = 0.001025, σ = 0.032), indicando alta reproducibilidad y resultados predecibles entre diferentes implementaciones. Su diseño probado garantiza estabilidad cuando los datos son limitados.
+              </p>
+              <div class="back-stat-row"><span style="color:#64748B;">Dice WT</span><div style="display:flex;align-items:center;gap:8px;"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:93%"></div></div><span style="color:#C084FC; font-weight:600;">0.9009</span></div></div>
+              <div class="back-stat-row"><span style="color:#64748B;">Dice TC</span><div style="display:flex;align-items:center;gap:8px;"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:90%"></div></div><span style="color:#94A3B8;">0.8766</span></div></div>
+              <div class="back-stat-row"><span style="color:#64748B;">HD95</span><span style="color:#94A3B8;">6.150 mm</span></div>
+              <div class="back-stat-row"><span style="color:#64748B;">Varianza σ²</span><span style="color:#C084FC; font-weight:600;">0.001025 ← más baja</span></div>
+              <div class="flip-hint">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M10 6H2M5 3L2 6l3 3" stroke="#475569" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                ← Volver al frente
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 2: Atención -->
+        <div class="flip-card" style="--arch-color:#F59E0B;" onclick="this.classList.toggle('flipped')" id="card-atencion" role="button" aria-label="Mecanismos de Atención – haz clic para voltear">
+          <div class="flip-card-inner">
+            <div class="flip-card-front">
+              <div class="arch-number">02</div>
+              <div class="arch-icon">
+                <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+                  <circle cx="13" cy="13" r="4" fill="#F59E0B"/>
+                  <circle cx="13" cy="13" r="9" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="3 2" opacity="0.6"/>
+                  <line x1="4" y1="13" x2="9" y2="13" stroke="#F59E0B" stroke-width="1.5" opacity="0.7"/>
+                  <line x1="17" y1="13" x2="22" y2="13" stroke="#F59E0B" stroke-width="1.5" opacity="0.7"/>
+                  <line x1="13" y1="4" x2="13" y2="9" stroke="#F59E0B" stroke-width="1.5" opacity="0.7"/>
+                  <line x1="13" y1="17" x2="13" y2="22" stroke="#F59E0B" stroke-width="1.5" opacity="0.7"/>
+                </svg>
+              </div>
+              <div class="font-display font-600" style="font-size:1.05rem; color:#E2E8F0; margin-bottom:8px;">Mecanismos de Atención</div>
+              <p class="font-body" style="font-size:0.8rem; color:#94A3B8; line-height:1.6; flex:1;">
+                Módulos que enseñan a la red a <strong style="color:#F59E0B;">enfocar selectivamente</strong> en regiones relevantes de la imagen. Incluye Attention Gates, SE-Blocks y CBAM, integrándose sobre U-Net para suprimir activaciones irrelevantes en zonas sanas.
+              </p>
+              <div class="arch-metric-pill"><span style="font-weight:700;">HD95: 3.387 mm</span><span style="opacity:0.6;">← mejor</span></div>
+              <div class="flip-hint">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6h8M7 3l3 3-3 3" stroke="#475569" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Ver fortaleza →
+              </div>
+            </div>
+            <div class="flip-card-back">
+              <div class="flex items-center gap-2 mb-3">
+                <div class="arch-icon" style="width:36px;height:36px;border-radius:10px;margin-bottom:0;">
+                  <svg width="18" height="18" viewBox="0 0 26 26" fill="none"><circle cx="13" cy="13" r="4" fill="#F59E0B"/><circle cx="13" cy="13" r="9" stroke="#F59E0B" stroke-width="1.5" opacity="0.6"/></svg>
+                </div>
+                <div>
+                  <div class="font-display font-600" style="font-size:0.9rem; color:#E2E8F0;">Mecanismos de Atención</div>
+                  <div class="strength-tag">Fortaleza descubierta</div>
+                </div>
+              </div>
+              <p class="font-body" style="font-size:0.78rem; color:#CBD5E1; line-height:1.65; margin-bottom:14px;">
+                Logró el <strong style="color:#F59E0B;">mejor HD95 global del estudio</strong> (3.387 mm), superando incluso a los Transformers en precisión geométrica de contorno. La capacidad de suprimir fondo y enfocar bordes tumorales produce delineaciones más exactas.
+              </p>
+              <div class="back-stat-row"><span style="color:#64748B;">Dice WT</span><div style="display:flex;align-items:center;gap:8px;"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:90%"></div></div><span style="color:#F59E0B;">0.8897</span></div></div>
+              <div class="back-stat-row"><span style="color:#64748B;">Dice TC</span><div style="display:flex;align-items:center;gap:8px;"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:84%"></div></div><span style="color:#94A3B8;">0.8290</span></div></div>
+              <div class="back-stat-row"><span style="color:#64748B;">HD95</span><span style="color:#F59E0B; font-weight:600;">3.387 mm ← mejor global</span></div>
+              <div class="back-stat-row"><span style="color:#64748B;">n artículos</span><span style="color:#94A3B8;">10</span></div>
+              <div class="flip-hint">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M10 6H2M5 3L2 6l3 3" stroke="#475569" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                ← Volver al frente
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 3: Transformers -->
+        <div class="flip-card" style="--arch-color:#38BDF8;" onclick="this.classList.toggle('flipped')" id="card-transformers" role="button" aria-label="Transformers – haz clic para voltear">
+          <div class="flip-card-inner">
+            <div class="flip-card-front">
+              <div class="arch-number">03</div>
+              <div class="arch-icon">
+                <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+                  <rect x="3" y="3" width="8" height="8" rx="2" fill="#38BDF8"/>
+                  <rect x="15" y="3" width="8" height="8" rx="2" fill="#38BDF8" opacity="0.6"/>
+                  <rect x="3" y="15" width="8" height="8" rx="2" fill="#38BDF8" opacity="0.6"/>
+                  <rect x="15" y="15" width="8" height="8" rx="2" fill="#38BDF8" opacity="0.9"/>
+                  <line x1="11" y1="7" x2="15" y2="7" stroke="#38BDF8" stroke-width="1" opacity="0.5"/>
+                  <line x1="11" y1="19" x2="15" y2="19" stroke="#38BDF8" stroke-width="1" opacity="0.5"/>
+                  <line x1="7" y1="11" x2="7" y2="15" stroke="#38BDF8" stroke-width="1" opacity="0.5"/>
+                  <line x1="19" y1="11" x2="19" y2="15" stroke="#38BDF8" stroke-width="1" opacity="0.5"/>
+                </svg>
+              </div>
+              <div class="font-display font-600" style="font-size:1.05rem; color:#E2E8F0; margin-bottom:8px;">Transformers / Híbridos</div>
+              <p class="font-body" style="font-size:0.8rem; color:#94A3B8; line-height:1.6; flex:1;">
+                Combinan <strong style="color:#38BDF8;">self-attention global</strong> con convoluciones locales (CNN-Transformer). ViT, Swin-T y TransUNet capturan dependencias de largo alcance que las CNN no pueden modelar, permitiendo entender el tumor en su contexto cerebral completo.
+              </p>
+              <div class="arch-metric-pill"><span style="font-weight:700;">Dice WT: 0.9282</span><span style="opacity:0.6;">← líder</span></div>
+              <div class="flip-hint">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6h8M7 3l3 3-3 3" stroke="#475569" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Ver fortaleza →
+              </div>
+            </div>
+            <div class="flip-card-back">
+              <div class="flex items-center gap-2 mb-3">
+                <div class="arch-icon" style="width:36px;height:36px;border-radius:10px;margin-bottom:0;">
+                  <svg width="18" height="18" viewBox="0 0 26 26" fill="none"><rect x="3" y="3" width="8" height="8" rx="2" fill="#38BDF8"/><rect x="15" y="15" width="8" height="8" rx="2" fill="#38BDF8" opacity="0.9"/></svg>
+                </div>
+                <div>
+                  <div class="font-display font-600" style="font-size:0.9rem; color:#E2E8F0;">Transformers / Híbridos</div>
+                  <div class="strength-tag">🏆 Fortaleza descubierta</div>
+                </div>
+              </div>
+              <p class="font-body" style="font-size:0.78rem; color:#CBD5E1; line-height:1.65; margin-bottom:14px;">
+                <strong style="color:#38BDF8;">Líderes absolutos en precisión global</strong> (Dice WT x̄ = 0.9282). Son la única categoría donde las tres subregiones superan 0.90 simultáneamente, con la menor caída WT→ET (Δ = 0.0175), confirmando segmentación uniforme entre zonas tumorales internas y externas.
+              </p>
+              <div class="back-stat-row"><span style="color:#64748B;">Dice WT</span><div style="display:flex;align-items:center;gap:8px;"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:100%"></div></div><span style="color:#38BDF8; font-weight:700;">0.9282 ▲</span></div></div>
+              <div class="back-stat-row"><span style="color:#64748B;">Dice TC</span><div style="display:flex;align-items:center;gap:8px;"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:100%"></div></div><span style="color:#38BDF8; font-weight:700;">0.9328 ▲</span></div></div>
+              <div class="back-stat-row"><span style="color:#64748B;">HD95</span><span style="color:#94A3B8;">3.513 mm</span></div>
+              <div class="back-stat-row"><span style="color:#64748B;">Δ WT→ET</span><span style="color:#38BDF8; font-weight:600;">0.0175 ← mínima caída</span></div>
+              <div class="flip-hint">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M10 6H2M5 3L2 6l3 3" stroke="#475569" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                ← Volver al frente
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 4: Instancias -->
+        <div class="flip-card" style="--arch-color:#10B981;" onclick="this.classList.toggle('flipped')" id="card-instancias" role="button" aria-label="Detección por Instancias – haz clic para voltear">
+          <div class="flip-card-inner">
+            <div class="flip-card-front">
+              <div class="arch-number">04</div>
+              <div class="arch-icon">
+                <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+                  <rect x="3" y="3" width="10" height="10" rx="2" fill="none" stroke="#10B981" stroke-width="1.5"/>
+                  <rect x="5" y="5" width="6" height="6" rx="1" fill="#10B981" opacity="0.7"/>
+                  <rect x="14" y="10" width="9" height="9" rx="2" fill="none" stroke="#10B981" stroke-width="1.5" opacity="0.6"/>
+                  <rect x="16" y="12" width="5" height="5" rx="1" fill="#10B981" opacity="0.5"/>
+                </svg>
+              </div>
+              <div class="font-display font-600" style="font-size:1.05rem; color:#E2E8F0; margin-bottom:8px;">Detección por Instancias</div>
+              <p class="font-body" style="font-size:0.8rem; color:#94A3B8; line-height:1.6; flex:1;">
+                Adaptaciones de Mask R-CNN y frameworks de detección que tratan cada región tumoral como una <strong style="color:#10B981;">instancia independiente</strong>. Permiten distinguir lesiones múltiples y asignar máscaras individuales, ofreciendo segmentación orientada a objetos.
+              </p>
+              <div class="arch-metric-pill"><span style="font-weight:700;">Dice WT: 0.9057</span><span style="opacity:0.6;">· 2° lugar</span></div>
+              <div class="flip-hint">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6h8M7 3l3 3-3 3" stroke="#475569" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Ver fortaleza →
+              </div>
+            </div>
+            <div class="flip-card-back">
+              <div class="flex items-center gap-2 mb-3">
+                <div class="arch-icon" style="width:36px;height:36px;border-radius:10px;margin-bottom:0;">
+                  <svg width="18" height="18" viewBox="0 0 26 26" fill="none"><rect x="3" y="3" width="10" height="10" rx="2" fill="none" stroke="#10B981" stroke-width="1.5"/><rect x="5" y="5" width="6" height="6" rx="1" fill="#10B981" opacity="0.7"/></svg>
+                </div>
+                <div>
+                  <div class="font-display font-600" style="font-size:0.9rem; color:#E2E8F0;">Detección por Instancias</div>
+                  <div class="strength-tag">Fortaleza descubierta</div>
+                </div>
+              </div>
+              <p class="font-body" style="font-size:0.78rem; color:#CBD5E1; line-height:1.65; margin-bottom:14px;">
+                Alcanza el <strong style="color:#10B981;">segundo mejor Dice WT (0.9057)</strong> con alta varianza (s² = 0.002787). Paradójicamente posee el <strong style="color:#EF4444;">peor HD95 (11.05 mm)</strong>, triplicando a Transformers; excelente en volumen pero impreciso en contornos.
+              </p>
+              <div class="back-stat-row"><span style="color:#64748B;">Dice WT</span><div style="display:flex;align-items:center;gap:8px;"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:95%"></div></div><span style="color:#10B981; font-weight:600;">0.9057</span></div></div>
+              <div class="back-stat-row"><span style="color:#64748B;">Dice TC</span><div style="display:flex;align-items:center;gap:8px;"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:86%"></div></div><span style="color:#94A3B8;">0.8310</span></div></div>
+              <div class="back-stat-row"><span style="color:#64748B;">HD95</span><span style="color:#EF4444; font-weight:600;">11.050 mm ← peor</span></div>
+              <div class="back-stat-row"><span style="color:#64748B;">Paradoja</span><span style="color:#F59E0B; font-size:10px;">Vol. alto · Contorno impreciso</span></div>
+              <div class="flip-hint">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M10 6H2M5 3L2 6l3 3" stroke="#475569" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                ← Volver al frente
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 5: GANs -->
+        <div class="flip-card" style="--arch-color:#EF4444;" onclick="this.classList.toggle('flipped')" id="card-gans" role="button" aria-label="Generación de Datos GANs – haz clic para voltear">
+          <div class="flip-card-inner">
+            <div class="flip-card-front">
+              <div class="arch-number">05</div>
+              <div class="arch-icon">
+                <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+                  <ellipse cx="9" cy="13" rx="5" ry="8" fill="none" stroke="#EF4444" stroke-width="1.5"/>
+                  <ellipse cx="17" cy="13" rx="5" ry="8" fill="none" stroke="#EF4444" stroke-width="1.5" opacity="0.6"/>
+                  <circle cx="9" cy="8" r="1.5" fill="#EF4444"/>
+                  <circle cx="17" cy="18" r="1.5" fill="#EF4444" opacity="0.7"/>
+                </svg>
+              </div>
+              <div class="font-display font-600" style="font-size:1.05rem; color:#E2E8F0; margin-bottom:8px;">Generación de Datos (GANs)</div>
+              <p class="font-body" style="font-size:0.8rem; color:#94A3B8; line-height:1.6; flex:1;">
+                Redes Generativas Antagónicas donde un <strong style="color:#EF4444;">generador crea datos sintéticos</strong> y un discriminador los evalúa. Usadas principalmente para aumentación de datos en escenarios con pocas imágenes etiquetadas, aunque algunas variantes (pix2pix) segmentan directamente.
+              </p>
+              <div class="arch-metric-pill"><span style="font-weight:700;">Dice WT: 0.8682</span><span style="opacity:0.6;">· versatilidad</span></div>
+              <div class="flip-hint">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6h8M7 3l3 3-3 3" stroke="#475569" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Ver fortaleza →
+              </div>
+            </div>
+            <div class="flip-card-back">
+              <div class="flex items-center gap-2 mb-3">
+                <div class="arch-icon" style="width:36px;height:36px;border-radius:10px;margin-bottom:0;">
+                  <svg width="18" height="18" viewBox="0 0 26 26" fill="none"><ellipse cx="9" cy="13" rx="5" ry="8" fill="none" stroke="#EF4444" stroke-width="1.5"/><ellipse cx="17" cy="13" rx="5" ry="8" fill="none" stroke="#EF4444" stroke-width="1.5" opacity="0.6"/></svg>
+                </div>
+                <div>
+                  <div class="font-display font-600" style="font-size:0.9rem; color:#E2E8F0;">Generación de Datos (GANs)</div>
+                  <div class="strength-tag">Fortaleza descubierta</div>
+                </div>
+              </div>
+              <p class="font-body" style="font-size:0.78rem; color:#CBD5E1; line-height:1.65; margin-bottom:14px;">
+                Aunque registran el <strong style="color:#EF4444;">menor Dice WT (0.8682)</strong> y mayor caída WT→ET (Δ = 0.108), su <strong style="color:#F59E0B;">valor estratégico</strong> reside en contextos de escasez de datos: la síntesis de imágenes realistas permite entrenar otros modelos con datos balanceados cuando las anotaciones médicas son escasas.
+              </p>
+              <div class="back-stat-row"><span style="color:#64748B;">Dice WT</span><div style="display:flex;align-items:center;gap:8px;"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:82%"></div></div><span style="color:#EF4444;">0.8682</span></div></div>
+              <div class="back-stat-row"><span style="color:#64748B;">Dice TC</span><div style="display:flex;align-items:center;gap:8px;"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:77%"></div></div><span style="color:#94A3B8;">0.7879</span></div></div>
+              <div class="back-stat-row"><span style="color:#64748B;">HD95</span><span style="color:#94A3B8;">6.515 mm</span></div>
+              <div class="back-stat-row"><span style="color:#64748B;">Uso ideal</span><span style="color:#F59E0B; font-size:10px;">Aumentación · Datos escasos</span></div>
+              <div class="flip-hint">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M10 6H2M5 3L2 6l3 3" stroke="#475569" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                ← Volver al frente
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /arch-grid -->
+
+      <!-- Insight summary row -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-8">
+        <div class="insight-box" style="border-left-color:#38BDF8;">
+          <strong style="color:#38BDF8;">🏆 Mejor precisión global:</strong>
+          Transformers/Híbridos lideran Dice WT (0.9282) y TC (0.9328) con la menor caída entre subregiones (Δ WT→ET = 0.0175).
+        </div>
+        <div class="insight-box amber">
+          <strong style="color:#F59E0B;">📐 Mejor contorno:</strong>
+          Mecanismos de Atención logran el HD95 más bajo del estudio (3.387 mm) gracias a la supresión selectiva de regiones no relevantes.
+        </div>
+        <div class="insight-box red">
+          <strong style="color:#EF4444;">🔬 Mejor versatilidad:</strong>
+          GANs son estratégicamente superiores en escenarios de escasez de datos anotados, complementando el entrenamiento de otros modelos.
+        </div>
+      </div>
+
+    </section>
+
+
+    <!-- ─── SECCIÓN: RESULTADOS ─── -->
+    <section id="sec-resultados" class="section-panel">
+
+      <!-- CHART 1: Dice por subregión con toggle WT/TC/ET -->
+      <div class="data-card rounded-xl p-6 mb-6">
+        <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <div class="w-1 h-5 rounded-full" style="background:#38BDF8;"></div>
+              <span class="font-display font-600 text-xs uppercase tracking-widest" style="color:#38BDF8;">Tabla I · III — Dice Score por arquitectura</span>
+            </div>
+            <p class="text-xs" style="color:#64748B;">Media por categoría · Alterna entre subregiones con los botones · Hover para ver varianza y σ</p>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            <button class="subregion-btn active-wt" onclick="switchSubregion('WT', this)" id="btn-wt">WT</button>
+            <button class="subregion-btn" onclick="switchSubregion('TC', this)" id="btn-tc">TC</button>
+            <button class="subregion-btn" onclick="switchSubregion('ET', this)" id="btn-et">ET</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mb-5" id="stat-pills">
+          <span class="stat-pill" style="background:#0F2338; color:#38BDF8;"><span class="stat-dot" style="background:#38BDF8;"></span>Transformers: <strong>0.9282</strong></span>
+          <span class="stat-pill" style="background:#101E14; color:#10B981;"><span class="stat-dot" style="background:#10B981;"></span>Instancias: <strong>0.9057</strong></span>
+          <span class="stat-pill" style="background:#131015; color:#C084FC;"><span class="stat-dot" style="background:#C084FC;"></span>U-Net: <strong>0.9009</strong></span>
+          <span class="stat-pill" style="background:#1A1500; color:#F59E0B;"><span class="stat-dot" style="background:#F59E0B;"></span>Atención: <strong>0.8897</strong></span>
+          <span class="stat-pill" style="background:#1A0F0F; color:#EF4444;"><span class="stat-dot" style="background:#EF4444;"></span>GANs: <strong>0.8682</strong></span>
+        </div>
+
+        <div class="chart-wrap" style="height: 320px;"><canvas id="chartDice"></canvas></div>
+        <div class="insight-box mt-4">
+          <strong style="color:#38BDF8;">Insight:</strong> Los Transformers/Híbridos lideran en Dice WT (x̄ = 0.9282, σ = 0.0387) y son la única categoría donde las tres subregiones superan 0.90 simultáneamente. U-Net clásico presenta la menor varianza (s² = 0.001025), indicando resultados más predecibles entre artículos.
+        </div>
+      </div>
+
+      <!-- CHART 2 + CHART 3 lado a lado -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+
+        <div class="data-card rounded-xl p-6">
+          <div class="flex items-center gap-2 mb-1">
+            <div class="w-1 h-5 rounded-full" style="background:#F59E0B;"></div>
+            <span class="font-display font-600 text-xs uppercase tracking-widest" style="color:#F59E0B;">Tabla IV — HD95 promedio (mm)</span>
+          </div>
+          <p class="text-xs mb-4" style="color:#64748B;">Menor valor = mejor precisión geométrica de contorno</p>
+          <div class="chart-wrap" style="height: 260px;"><canvas id="chartHD95"></canvas></div>
+          <div class="insight-box amber mt-4">
+            <strong style="color:#F59E0B;">Paradoja:</strong> Instancias tiene el 2° mejor Dice WT pero el peor HD95 (11.05 mm), triplicando al de Transformers (3.51 mm). Mecanismos de Atención logra el mejor HD95 (3.39 mm) sin liderar en Dice.
+          </div>
+        </div>
+
+        <div class="data-card rounded-xl p-6">
+          <div class="flex items-center gap-2 mb-1">
+            <div class="w-1 h-5 rounded-full" style="background:#C084FC;"></div>
+            <span class="font-display font-600 text-xs uppercase tracking-widest" style="color:#C084FC;">Tabla III — Radar WT · TC · ET</span>
+          </div>
+          <p class="text-xs mb-4" style="color:#64748B;">Comparación de las 3 subregiones por categoría · Hover para ver valores exactos</p>
+          <div class="chart-wrap" style="height: 260px;"><canvas id="chartRadar"></canvas></div>
+          <div class="insight-box mt-4" style="border-left-color:#C084FC;">
+            <strong style="color:#C084FC;">Patrón universal:</strong> WT &gt; TC ≥ ET en 4 de 5 grupos. Los Transformers rompen el patrón: TC (0.9328) supera ligeramente a WT (0.9282), evidenciando segmentación más uniforme entre subregiones.
+          </div>
+        </div>
+      </div>
+
+      <!-- CHART 4: Caída relativa WT→TC→ET -->
+      <div class="data-card rounded-xl p-6 mb-6">
+        <div class="flex items-center gap-2 mb-1">
+          <div class="w-1 h-5 rounded-full" style="background:#10B981;"></div>
+          <span class="font-display font-600 text-xs uppercase tracking-widest" style="color:#10B981;">Análisis de degradación — Caída WT → ET por grupo</span>
+        </div>
+        <p class="text-xs mb-5" style="color:#64748B;">Diferencia absoluta entre Dice WT y Dice ET · Mayor barra = mayor pérdida de precisión en subregiones internas</p>
+        <div class="chart-wrap" style="height: 200px;"><canvas id="chartDrop"></canvas></div>
+        <div class="insight-box green mt-4">
+          <strong style="color:#10B981;">Consistencia interna:</strong> Los Transformers presentan la menor caída WT→ET (Δ = 0.0175), confirmando uniformidad entre subregiones. Los GANs sufren la mayor degradación (Δ = 0.108), lo que refleja las limitaciones del entrenamiento con datos escasos para segmentar regiones pequeñas.
+        </div>
+      </div>
+
+      <!-- Tabla resumen estadístico -->
+      <div class="data-card rounded-xl p-6">
+        <div class="flex items-center gap-2 mb-4">
+          <div class="w-1 h-5 rounded-full" style="background:#64748B;"></div>
+          <span class="font-display font-600 text-xs uppercase tracking-widest" style="color:#64748B;">Resumen estadístico — Tablas I · II · IV</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table style="width:100%; border-collapse:collapse; font-size:12.5px; font-family:'JetBrains Mono',monospace;">
+            <thead>
+              <tr style="border-bottom: 1px solid #1E3A5F;">
+                <th style="text-align:left; padding:8px 10px; color:#64748B; font-weight:500;">Arquitectura</th>
+                <th style="text-align:center; padding:8px 10px; color:#38BDF8; font-weight:500;">n</th>
+                <th style="text-align:center; padding:8px 10px; color:#38BDF8; font-weight:500;">Dice WT</th>
+                <th style="text-align:center; padding:8px 10px; color:#94A3B8; font-weight:500;">σ</th>
+                <th style="text-align:center; padding:8px 10px; color:#10B981; font-weight:500;">Dice TC</th>
+                <th style="text-align:center; padding:8px 10px; color:#F59E0B; font-weight:500;">Dice ET</th>
+                <th style="text-align:center; padding:8px 10px; color:#F59E0B; font-weight:500;">HD95 (mm)</th>
+                <th style="text-align:center; padding:8px 10px; color:#64748B; font-weight:500;">IC 95% WT</th>
+              </tr>
+            </thead>
+            <tbody id="stats-table-body"></tbody>
+          </table>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 mt-5 pt-4" style="border-top:1px solid #1E3A5F;">
+          <span class="text-xs" style="color:#64748B;">Prueba de Kruskal-Wallis (Dice WT entre grupos):</span>
+          <span class="stat-result" style="background:#162032; border:1px solid #1E3A5F; color:#E2E8F0;">H = <strong style="color:#38BDF8;">5.401</strong></span>
+          <span class="stat-result" style="background:#162032; border:1px solid #1E3A5F; color:#E2E8F0;">p = <strong style="color:#F59E0B;">0.249</strong></span>
+          <span class="stat-result" style="background:#211700; border:1px solid #F59E0B40; color:#F59E0B;">p &gt; 0.05 → No rechaza H₀</span>
+          <span class="text-xs" style="color:#475569;">n reducido (7–10) limita potencia estadística</span>
+        </div>
+      </div>
+
+    </section>
+
+
+    <!-- ─── SECCIÓN: CONCLUSIONES ─── -->
+    <section id="sec-conclusiones" class="section-panel">
+
+      <!-- Header -->
+      <div class="section-label mb-6">
+        <div class="section-label-bar" style="background:#38BDF8;"></div>
+        <div>
+          <span class="font-display font-600 text-xs uppercase tracking-widest" style="color:#38BDF8;">Conclusiones del estudio</span>
+          <p class="text-xs mt-0.5" style="color:#64748B;">3 hallazgos principales · 43 artículos · BraTS 2020–2026</p>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════
+           HALLAZGOS — CSS Grid 3 cards
+      ════════════════════════════════════ -->
+      <div class="hallazgos-grid">
+
+        <!-- Card 1: FEATURED — Transformers líder -->
+        <div class="hallazgo-card featured" style="--hc:#38BDF8;">
+          <div class="hallazgo-rank">01</div>
+          <div class="hallazgo-label">Hallazgo principal</div>
+          <div class="hallazgo-metric" data-count="0.9282" data-decimals="4">0.9282</div>
+          <div style="font-size:11px; color:#38BDF860; font-family:'JetBrains Mono',monospace; margin-top:-4px;">Dice WT · Transformers/Híbridos</div>
+          <div class="hallazgo-title">Transformers e Híbridos CNN-Transformer lideran en precisión global</div>
+          <p class="hallazgo-desc">
+            Los modelos que combinan <strong style="color:#E2E8F0;">self-attention global</strong> (ViT, Swin-T, TransUNet) con convoluciones locales obtienen el mayor Dice WT (x̄ = 0.9282, σ = 0.0387) y son la
+            <strong style="color:#38BDF8;">única categoría donde las tres subregiones superan 0.90 simultáneamente</strong> (WT = 0.9282 · TC = 0.9328 · ET = 0.9107).
+            La menor caída WT→ET (Δ = 0.0175) confirma segmentación uniforme. La prueba de Kruskal-Wallis (H = 5.401, p = 0.249) no rechaza H₀, reflejando la variabilidad inherente a los tamaños muestrales reducidos (n = 7–10 por grupo).
+          </p>
+          <div style="display:flex; gap:16px; flex-wrap:wrap; margin-top:4px;">
+            <div>
+              <div style="font-family:'JetBrains Mono',monospace; font-size:10px; color:#38BDF860;">Dice TC</div>
+              <div style="font-family:'JetBrains Mono',monospace; font-size:1rem; font-weight:700; color:#38BDF8;">0.9328</div>
+            </div>
+            <div>
+              <div style="font-family:'JetBrains Mono',monospace; font-size:10px; color:#38BDF860;">Dice ET</div>
+              <div style="font-family:'JetBrains Mono',monospace; font-size:1rem; font-weight:700; color:#38BDF8;">0.9107</div>
+            </div>
+            <div>
+              <div style="font-family:'JetBrains Mono',monospace; font-size:10px; color:#38BDF860;">HD95</div>
+              <div style="font-family:'JetBrains Mono',monospace; font-size:1rem; font-weight:700; color:#94A3B8;">3.51 mm</div>
+            </div>
+          </div>
+          <div class="hallazgo-tag">🏆 Mejor desempeño integral</div>
+        </div>
+
+        <!-- Card 2: Atención — mejor HD95 -->
+        <div class="hallazgo-card card-atention" style="--hc:#F59E0B;">
+          <div class="hallazgo-rank">02</div>
+          <div class="hallazgo-label">Hallazgo secundario</div>
+          <div style="display:flex; align-items:center; gap:16px;">
+            <svg data-ring="96.4" width="56" height="56" viewBox="0 0 56 56">
+              <circle class="ring-bg" cx="28" cy="28" r="22" fill="none" stroke-width="4"/>
+              <circle class="ring-fill" cx="28" cy="28" r="22" fill="none" stroke-width="4"
+                      style="stroke:#F59E0B; stroke-dasharray:138.2; stroke-dashoffset:138.2; stroke-linecap:round; transition:stroke-dashoffset 1.5s ease; transform:rotate(-90deg); transform-origin:50% 50%;"/>
+            </svg>
+            <div>
+              <div class="hallazgo-metric" data-count="3.387" data-decimals="3">3.387</div>
+              <div style="font-size:10px; color:#F59E0B80; font-family:'JetBrains Mono',monospace;">mm HD95 · Mejor global</div>
+            </div>
+          </div>
+          <div class="hallazgo-title">Atención logra el mejor contorno geométrico</div>
+          <p class="hallazgo-desc">
+            Los mecanismos de atención (Attention-Gate U-Net, SE-blocks, CBAM) alcanzan el
+            <strong style="color:#F59E0B;">HD95 más bajo del estudio (3.387 mm)</strong>,
+            superando incluso a los Transformers en precisión de contorno. La supresión selectiva de regiones no relevantes produce delineaciones tumorales geométricamente más exactas.
+          </p>
+          <div class="hallazgo-tag">📐 Mejor precisión de contorno</div>
+        </div>
+
+        <!-- Card 3: U-Net varianza mínima -->
+        <div class="hallazgo-card card-unet" style="--hc:#C084FC;">
+          <div class="hallazgo-rank">03</div>
+          <div class="hallazgo-label">Hallazgo complementario</div>
+          <div class="hallazgo-metric" data-count="0.001025" data-decimals="6">0.001025</div>
+          <div style="font-size:10px; color:#C084FC60; font-family:'JetBrains Mono',monospace; margin-top:-4px;">Varianza σ² · U-Net · Mínima</div>
+          <div class="hallazgo-title">U-Net garantiza máxima reproducibilidad</div>
+          <p class="hallazgo-desc">
+            U-Net clásico presenta la <strong style="color:#C084FC;">menor varianza del estudio (s² = 0.001025, σ = 0.032)</strong>, garantizando resultados predecibles y estables. Las GANs, aunque con el menor Dice WT (0.8682), son estratégicamente superiores en <strong style="color:#F59E0B;">escenarios de escasez de datos anotados</strong> mediante aumentación sintética.
+          </p>
+          <div class="hallazgo-tag">🔬 Máxima reproducibilidad</div>
+        </div>
+
+      </div><!-- /hallazgos-grid -->
+
+      <!-- Contexto estadístico -->
+      <div class="conclusiones-context">
+        <strong style="color:#E2E8F0;">Síntesis estadística:</strong>
+        La comparación entre los cinco grupos mediante la prueba no paramétrica de Kruskal-Wallis arrojó
+        <span style="font-family:'JetBrains Mono',monospace; color:#38BDF8;">H = 5.401</span> y
+        <span style="font-family:'JetBrains Mono',monospace; color:#F59E0B;">p = 0.249</span>
+        (p &gt; 0.05), lo que no permite rechazar H₀ de igualdad de medianas. Sin embargo, esto no invalida las diferencias observadas; los tamaños muestrales reducidos
+        <span style="font-family:'JetBrains Mono',monospace; color:#94A3B8;">(n = 7–10 por grupo)</span>
+        limitan la potencia estadística. La evidencia cualitativa es consistente: Transformers lideran en Dice, Atención lidera en HD95, y cada categoría posee un nicho de aplicación diferenciado.
+      </div>
+
+      <!-- ════════════════════════════════════════════
+           TRABAJO FUTURO — Timeline vertical interactivo
+      ════════════════════════════════════════════ -->
+      <div class="timeline-section-title">
+        <div class="section-label-bar" style="background: linear-gradient(to bottom, #38BDF8, #C084FC);"></div>
+        <div>
+          <span class="font-display font-600 text-xs uppercase tracking-widest" style="color:#C084FC;">Trabajo Futuro</span>
+          <p class="text-xs mt-0.5" style="color:#64748B;">Hoja de ruta en 3 fases · según hallazgos del estudio</p>
+        </div>
+      </div>
+
+      <div class="timeline" id="timeline-futuro">
+
+        <!-- PASO 1: Optimizar eficiencia -->
+        <div class="timeline-step" style="--tc:#38BDF8;">
+          <div class="timeline-node">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <path d="M9 2L11 7H16L12 10.5L13.5 16L9 13L4.5 16L6 10.5L2 7H7L9 2Z" fill="#38BDF8" opacity="0.9"/>
+            </svg>
+          </div>
+          <div class="timeline-card">
+            <div class="timeline-step-header">
+              <div>
+                <div class="timeline-step-number">FASE 01 / 03</div>
+                <div class="timeline-step-title">Optimizar modelos hacia la eficiencia clínica</div>
+              </div>
+              <div class="timeline-step-phase">Corto plazo</div>
+            </div>
+            <p class="timeline-step-desc">
+              Los modelos actuales logran alta precisión pero con un coste computacional elevado. El trabajo futuro debe orientarse a reducir la complejidad de los Transformers e Híbridos mediante técnicas de compresión de modelos, manteniendo el desempeño competitivo.
+            </p>
+            <ul class="timeline-bullets">
+              <li><span class="timeline-bullet-dot"></span>Aplicar <strong style="color:#E2E8F0;">Knowledge Distillation</strong> para transferir el conocimiento de Swin-T a redes más ligeras</li>
+              <li><span class="timeline-bullet-dot"></span>Explorar <strong style="color:#E2E8F0;">cuantización de pesos</strong> (INT8) para despliegue en GPU de baja memoria</li>
+              <li><span class="timeline-bullet-dot"></span>Evaluar el equilibrio <strong style="color:#E2E8F0;">Dice vs. latencia de inferencia</strong> en tiempo real quirúrgico</li>
+              <li><span class="timeline-bullet-dot"></span>Benchmark en hardware médico estándar (RTX 3060 / 8 GB VRAM)</li>
+            </ul>
+            <div class="timeline-tags">
+              <span class="timeline-tag">Knowledge Distillation</span>
+              <span class="timeline-tag">Quantization</span>
+              <span class="timeline-tag">Model Pruning</span>
+              <span class="timeline-tag">TensorRT</span>
+              <span class="timeline-tag">ONNX Export</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- PASO 2: Combinar mejores arquitecturas -->
+        <div class="timeline-step" style="--tc:#C084FC;">
+          <div class="timeline-node">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <rect x="2" y="2" width="6" height="6" rx="1.5" fill="#C084FC"/>
+              <rect x="10" y="10" width="6" height="6" rx="1.5" fill="#C084FC" opacity="0.7"/>
+              <path d="M8 5h2v2a3 3 0 0 1 3 3h2" stroke="#C084FC" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="timeline-card">
+            <div class="timeline-step-header">
+              <div>
+                <div class="timeline-step-number">FASE 02 / 03</div>
+                <div class="timeline-step-title">Combinar las mejores arquitecturas en un sistema híbrido</div>
+              </div>
+              <div class="timeline-step-phase">Mediano plazo</div>
+            </div>
+            <p class="timeline-step-desc">
+              El estudio revela que cada categoría posee una fortaleza diferenciada: los Transformers maximizan el Dice, los mecanismos de atención minimizan el HD95, y las GANs compensan la escasez de datos. Un sistema ensemble que combine estas fortalezas podría superar individualmente a cualquiera de los enfoques.
+            </p>
+            <ul class="timeline-bullets">
+              <li><span class="timeline-bullet-dot"></span><strong style="color:#E2E8F0;">Transformer backbone + Attention-Gate decoder</strong> para maximizar Dice y minimizar HD95 simultáneamente</li>
+              <li><span class="timeline-bullet-dot"></span>Integrar un módulo GAN de aumentación previo al entrenamiento del modelo principal</li>
+              <li><span class="timeline-bullet-dot"></span>Desarrollar un <strong style="color:#E2E8F0;">ensemble de votación ponderada</strong> por subregión (WT/TC/ET)</li>
+              <li><span class="timeline-bullet-dot"></span>Validar el sistema híbrido contra los 43 artículos del corpus como baseline</li>
+            </ul>
+            <div class="timeline-tags">
+              <span class="timeline-tag">Ensemble Learning</span>
+              <span class="timeline-tag">Swin-UNet</span>
+              <span class="timeline-tag">Attention-Gate</span>
+              <span class="timeline-tag">GAN Augmentation</span>
+              <span class="timeline-tag">Multi-scale Fusion</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- PASO 3: Validación clínica real -->
+        <div class="timeline-step" style="--tc:#10B981;">
+          <div class="timeline-node">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <circle cx="9" cy="9" r="7" stroke="#10B981" stroke-width="1.5"/>
+              <path d="M6 9l2.5 2.5L13 6" stroke="#10B981" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="timeline-card">
+            <div class="timeline-step-header">
+              <div>
+                <div class="timeline-step-number">FASE 03 / 03</div>
+                <div class="timeline-step-title">Validar en datos clínicos reales de hospitales</div>
+              </div>
+              <div class="timeline-step-phase">Largo plazo</div>
+            </div>
+            <p class="timeline-step-desc">
+              Todos los resultados de este estudio se obtuvieron sobre el dataset BraTS, un benchmark controlado. La transferencia a datos clínicos reales de hospitales representa el paso crítico para demostrar la utilidad médica práctica, enfrentando variabilidad en equipos de MRI, protocolos de adquisición y criterios de anotación.
+            </p>
+            <ul class="timeline-bullets">
+              <li><span class="timeline-bullet-dot"></span>Colaborar con hospitales para obtener conjuntos de datos de MRI cerebral <strong style="color:#E2E8F0;">anotados por radiólogos</strong></li>
+              <li><span class="timeline-bullet-dot"></span>Evaluar <strong style="color:#E2E8F0;">generalización cross-site</strong>: entrenar en BraTS, inferir en datos hospitalarios</li>
+              <li><span class="timeline-bullet-dot"></span>Estudiar la <strong style="color:#E2E8F0;">degradación del Dice</strong> al cambiar de campo magnético (1.5T vs 3.0T)</li>
+              <li><span class="timeline-bullet-dot"></span>Diseñar protocolos de <strong style="color:#E2E8F0;">fine-tuning continuo</strong> con datos institucionales bajo privacidad (Federated Learning)</li>
+            </ul>
+            <div class="timeline-tags">
+              <span class="timeline-tag">Clinical Validation</span>
+              <span class="timeline-tag">Domain Adaptation</span>
+              <span class="timeline-tag">Federated Learning</span>
+              <span class="timeline-tag">IRB / Ethics</span>
+              <span class="timeline-tag">Multi-site Study</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- End cap -->
+        <div class="timeline-end">
+          <div class="timeline-end-dot"></div>
+          <span>Objetivo final: sistema de asistencia diagnóstica validado en entorno clínico · ESCOM · IPN</span>
+        </div>
+
+      </div><!-- /timeline -->
+      </div><!-- /timeline -->
+
+    </section>
+
+    <!-- ─── SECCIÓN: SIMULADOR INTERACTIVO ─── -->
+    <section id="sec-simulador" class="section-panel">
+
+      <!-- Header -->
+      <div class="section-label mb-6">
+        <div class="section-label-bar" style="background:#10B981;"></div>
+        <div>
+          <span class="font-display font-600 text-xs uppercase tracking-widest" style="color:#10B981;">Simulador de Rendimiento</span>
+          <p class="text-xs mt-0.5" style="color:#64748B;">Ajusta los parámetros para ver cómo afectarían el desempeño teórico del modelo</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Controles (Sliders) -->
+        <div class="lg:col-span-1 flex flex-col gap-5">
+          
+          <div class="data-card rounded-xl p-6">
+            <h3 class="font-display font-500 mb-4" style="color:#E2E8F0;">Variables del Modelo</h3>
+            
+            <!-- Slider 1: Capacidad del Modelo -->
+            <div class="mb-5">
+              <div class="flex justify-between mb-1">
+                <label class="text-xs font-500" style="color:#94A3B8;">Parámetros Entrenables (Millones)</label>
+                <span id="sim-val-params" class="font-mono text-xs" style="color:#38BDF8;">40 M</span>
+              </div>
+              <input type="range" id="sim-params" class="sim-slider w-full" min="5" max="150" value="40" step="5">
+              <div class="flex justify-between text-[10px] mt-1" style="color:#475569;">
+                <span>Eficiente</span><span>Masivo</span>
+              </div>
+            </div>
+
+            <!-- Slider 2: Volumen de Datos -->
+            <div class="mb-5">
+              <div class="flex justify-between mb-1">
+                <label class="text-xs font-500" style="color:#94A3B8;">Volumen de Datos de Entrenamiento</label>
+                <span id="sim-val-data" class="font-mono text-xs" style="color:#C084FC;">Medium</span>
+              </div>
+              <input type="range" id="sim-data" class="sim-slider w-full" min="1" max="5" value="3" step="1">
+              <div class="flex justify-between text-[10px] mt-1" style="color:#475569;">
+                <span>Escaso</span><span>Masivo</span>
+              </div>
+            </div>
+
+            <!-- Selector: Arquitectura Base -->
+            <div class="mb-2">
+              <label class="text-xs font-500 block mb-2" style="color:#94A3B8;">Arquitectura Base</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button class="sim-btn sim-btn-active" data-arch="unet" onclick="setSimArch('unet', this)">U-Net</button>
+                <button class="sim-btn" data-arch="trans" onclick="setSimArch('trans', this)">Transformer</button>
+              </div>
+            </div>
+            
+          </div>
+          
+          <!-- Explicación -->
+          <div class="insight-box green">
+            <strong style="color:#10B981;">💡 Interacción en tiempo real:</strong>
+            Mueve los controles arriba para observar el balance entre la métrica de precisión volumétrica (Dice) y el error de contorno (HD95).
+          </div>
+        </div>
+
+        <!-- Área del Chart y Resultados -->
+        <div class="lg:col-span-2 flex flex-col gap-6">
+          <div class="data-card rounded-xl p-6 flex-1 flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <div class="w-2 h-2 rounded-full" style="background:#38BDF8; box-shadow: 0 0 8px #38BDF8;"></div>
+                <span class="font-display font-600 text-sm" style="color:#E2E8F0;">Proyección Teórica</span>
+              </div>
+              
+              <!-- Live Metrics -->
+              <div class="flex gap-4">
+                <div class="text-right">
+                  <div class="text-[10px]" style="color:#64748B;">Proj. Dice WT</div>
+                  <div id="sim-live-dice" class="font-mono font-700 text-lg" style="color:#38BDF8; transition:color 0.3s;">0.901</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-[10px]" style="color:#64748B;">Proj. HD95</div>
+                  <div id="sim-live-hd95" class="font-mono font-700 text-lg" style="color:#F59E0B; transition:color 0.3s;">6.15 mm</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Simulation Chart -->
+            <div class="chart-wrap flex-1 min-h-[250px]">
+              <canvas id="chartSim"></canvas>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+
+  <!-- ════════════════════════════════════════════
+       FOOTER
+  ════════════════════════════════════════════ -->
+  <footer class="border-t border-border mt-auto" style="background:#0D1424;">
+    <div class="max-w-7xl mx-auto px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span class="font-mono text-xs" style="color:#1E3A5F;">ESCOM · IPN · 4BM2 · 2025–2026</span>
+      <span class="font-mono text-xs" style="color:#1E3A5F;">Análisis comparativo DSC · BraTS · 43 artículos</span>
+    </div>
+  </footer>
+
+
+  <!-- External JavaScript -->
+  <script src="dashboard.js"></script>
+
+</body>
+</html>
